@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <title>Harvest Rush</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://sad.adsgram.ai/js/sad.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -259,7 +260,7 @@ label{font-weight:700;font-size:14px}
  <div class="sec"><b>Haftalık sıralama</b><span>İlk 3'e ekstra puan (örnek liste)</span></div>
  <div class="list" id="lb"></div>
 </section>
-<p class="note" style="text-align:center">Taslak sürüm: reklam, Stars/TON ödemeleri, cüzdan ve komşular örnektir; ilerleme bu cihazda saklanır.</p>
+<p class="note" style="text-align:center">Erken sürüm: Stars/TON ödemeleri, cüzdan ve komşular henüz örnektir; ilerleme bu cihazda saklanır.</p>
 </main>
 
 <style>
@@ -619,7 +620,12 @@ $('all').onclick=()=>{advance();let n=0;S.plots.forEach((p,i)=>{if(harvest(i))n+
 $('tractor').onclick=()=>{advance();let n=0,cost=0;S.plots.forEach((p,i)=>{const id=harvest(i);if(id){n++;const c=IT[id].crop;if(S.coins>=c.cost){plant(p,c);p.w=1;cost+=c.cost}}});if(!n)return toast('Hazır ekin yok');toast('Traktör '+n+' tarlayı topladı ve yeniden ekti');save();head();farm();hap('medium')};
 const adCount=()=>{if(!S.adn||S.adn.d!==DAY)S.adn={d:DAY,n:0};return S.adn.n};
 const adLeft=(k,cd)=>Math.max(0,(S.adc&&S.adc[k]||0)+cd*1000-now());
-function watchAd(done,k){if(adCount()>=AD_CAP)return toast('Bugünkü reklam sınırı doldu');const a=$('ad');a.classList.add('on');let n=3;$('adc').textContent=n;const iv=setInterval(()=>{n--;$('adc').textContent=n;if(n<=0){clearInterval(iv);a.classList.remove('on');S.adc=S.adc||{};S.adc[k]=now();S.adn.n++;addPts(AD_PTS,'Reklam');done();save();head();render()}},1000)}
+const ADS_BLOCK='64041';let AdC=null;try{if(window.Adsgram)AdC=window.Adsgram.init({blockId:ADS_BLOCK})}catch(e){}
+function reward(done,k){S.adc=S.adc||{};S.adc[k]=now();adCount();S.adn.n++;addPts(AD_PTS,'Reklam');done();save();head();render()}
+let adBusy=false;
+function watchAd(done,k){if(adCount()>=AD_CAP)return toast('Bugünkü reklam sınırı doldu');
+ if(AdC){if(adBusy)return;adBusy=true;AdC.show().then(r=>{adBusy=false;if(r&&r.done===false)return toast('Reklam sonuna kadar izlenmedi, ödül verilmedi');reward(done,k)}).catch(r=>{adBusy=false;toast(r&&r.error?'Şu an gösterilecek reklam yok, biraz sonra dene':'Reklam yarıda kapatıldı, ödül verilmedi')});return}
+ const a=$('ad');a.classList.add('on');let n=3;$('adc').textContent=n;const iv=setInterval(()=>{n--;$('adc').textContent=n;if(n<=0){clearInterval(iv);a.classList.remove('on');S.adc=S.adc||{};S.adc[k]=now();S.adn.n++;addPts(AD_PTS,'Reklam');done();save();head();render()}},1000)}
 const ADS=[
  {k:'grow',ad:'Tüm ekinleri olgunlaştır',d:'Tarladaki her şey anında hazır',cd:120,can:()=>S.plots.some(p=>p.c&&p.pg<1),no:'Büyüyen ekin yok',run:()=>{S.plots.forEach(p=>{if(p.c)p.pg=1});toast('Hepsi olgunlaştı!')}},
  {k:'coin',ad:'Coin yağmuru',d:()=>nf(100*lvl())+' coin (seviyeye göre artar)',cd:180,run:()=>{S.coins+=100*lvl();toast('+'+nf(100*lvl())+' coin')}},
